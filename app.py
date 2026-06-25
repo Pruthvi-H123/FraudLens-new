@@ -9,6 +9,10 @@ from functools import wraps
 app = Flask(__name__)
 app.secret_key = 'scamguard_secret_2024_change_in_production'
 
+import os
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
 # ── MySQL Config ──────────────────────────────────────────────
 app.config['MYSQL_HOST'] = 'localhost'
 app.config['MYSQL_USER'] = 'root'
@@ -19,9 +23,7 @@ app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 mysql = MySQL(app)
 
 # ── Groq Config ───────────────────────────────────────────────
-import os
 
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 # ── Auth Decorator ────────────────────────────────────────────
