@@ -7,7 +7,8 @@ import requests
 from functools import wraps
 
 app = Flask(__name__)
-app.secret_key = 'scamguard_secret_2024_change_in_production'
+import os
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
 
 import os
 
