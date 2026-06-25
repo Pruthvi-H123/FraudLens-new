@@ -1,0 +1,348 @@
+
+{% extends 'base.html' %}
+{% block title %}Analyze — ScamGuard{% endblock %}
+{% block head %}
+<style>
+.analyze-grid { display:grid; grid-template-columns:1fr 420px; gap:2rem; }
+.section-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1.25rem; }
+.section-card h3 { font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-bottom:1rem; display:flex; align-items:center; gap:8px; }
+.dot { width:6px; height:6px; background:var(--accent); border-radius:50%; display:inline-block; }
+textarea { min-height:160px; resize:vertical; line-height:1.6; }
+
+/* Sample Pills */
+.samples-wrap { margin-bottom:1.25rem; }
+.samples-title { font-size:0.75rem; color:var(--text-muted); font-weight:600; margin-bottom:0.75rem; letter-spacing:0.05em; }
+.pills { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.pill {
+  font-size:0.75rem; padding:0.4rem 0.85rem; border-radius:100px;
+  cursor:pointer; border:1px solid var(--border); background:var(--surface2);
+  color:var(--text-muted); transition:all 0.15s; white-space:nowrap;
+}
+.pill:hover { border-color:var(--accent); color:var(--accent); }
+.pill.scam { border-color:#ef444444; color:#ef4444; background:#ef444411; }
+.pill.scam:hover { border-color:#ef4444; background:#ef444422; }
+.pill.legit { border-color:#00e87a44; color:#00e87a; background:#00e87a11; }
+.pill.legit:hover { border-color:#00e87a; background:#00e87a22; }
+
+.upload-zone { border:2px dashed var(--border); border-radius:8px; padding:1.5rem; text-align:center; cursor:pointer; transition:all 0.2s; background:var(--surface2); position:relative; }
+.upload-zone:hover { border-color:var(--accent); background:#00e87a08; }
+.upload-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-text strong { color:var(--accent); display:block; margin-bottom:4px; font-size:0.88rem; }
+.upload-text { font-size:0.82rem; color:var(--text-muted); }
+.image-preview { margin-top:1rem; border-radius:8px; overflow:hidden; border:1px solid var(--border); position:relative; display:none; }
+.image-preview img { width:100%; max-height:200px; object-fit:cover; display:block; }
+.remove-img { position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.7); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:1rem; }
+
+.analyze-btn { background:var(--accent); color:#000; border:none; border-radius:10px; padding:1rem; font-family:var(--sans); font-size:1rem; font-weight:700; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s; }
+.analyze-btn:hover { background:#00ff88; }
+.analyze-btn:disabled { background:var(--border); color:var(--text-dim); cursor:not-allowed; }
+
+.results-panel { position:sticky; top:70px; }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--text-dim); gap:1rem; padding:3rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+.empty-state .shield { font-size:3rem; filter:grayscale(1) opacity(0.3); }
+
+.score-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem; display:none; }
+.score-card.visible { display:block; }
+
+.gauge-wrap { display:flex; flex-direction:column; align-items:center; margin:1rem 0; }
+.gauge-svg { width:160px; height:90px; }
+.gauge-score { font-family:var(--mono); font-size:2.4rem; font-weight:600; margin-top:-6px; }
+.gauge-sub { font-size:0.68rem; color:var(--text-muted); font-family:var(--mono); margin-top:4px; }
+
+.summary-box { background:#00e87a0a; border:1px solid #00e87a22; border-radius:8px; padding:1rem; font-size:0.85rem; line-height:1.7; margin:1rem 0; }
+
+.flags-title { font-size:0.75rem; color:var(--text-muted); font-weight:600; margin-bottom:0.75rem; }
+.flag-item { background:var(--surface2); border:1px solid var(--border); border-left:3px solid var(--danger); border-radius:6px; padding:0.75rem; margin-bottom:0.5rem; }
+.flag-item.warn { border-left-color:var(--warn); }
+.flag-item.safe { border-left-color:#00e87a; }
+.flag-phrase { font-family:var(--mono); font-size:0.72rem; color:var(--danger); margin-bottom:4px; font-weight:600; }
+.flag-item.warn .flag-phrase { color:var(--warn); }
+.flag-item.safe .flag-phrase { color:#00e87a; }
+.flag-reason { color:var(--text-muted); font-size:0.8rem; line-height:1.5; }
+
+.verdict-bar { display:flex; align-items:center; gap:10px; padding:0.9rem 1rem; background:var(--surface2); border-radius:8px; border:1px solid var(--border); margin-top:1rem; }
+.verdict-text { font-size:0.82rem; line-height:1.5; color:var(--text-muted); }
+.verdict-text strong { color:var(--text); display:block; font-size:0.88rem; }
+
+.spinner { width:18px; height:18px; border:2px solid #00000044; border-top-color:#000; border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-dots::after { content:''; animation:dots 1.2s steps(4,end) infinite; }
+@keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+@media(max-width:768px){ .analyze-grid{grid-template-columns:1fr;} .results-panel{position:static;} }
+</style>
+{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+  <div>
+    <h1 style="font-size:1.3rem;font-weight:700;">Analyze Investment Pitch</h1>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:4px;">Paste text, upload image, or click a sample below</p>
+  </div>
+</div>
+
+<!-- SAMPLE PITCHES -->
+<div class="samples-wrap">
+  <div class="samples-title">🚨 SCAM EXAMPLES — click to auto-fill</div>
+  <div class="pills">
+    <span class="pill scam" onclick="fillSample('scam1')">Chit Fund 40% Returns</span>
+    <span class="pill scam" onclick="fillSample('scam2')">MLM Pyramid Scheme</span>
+    <span class="pill scam" onclick="fillSample('scam3')">Crypto Doubling Scam</span>
+    <span class="pill scam" onclick="fillSample('scam4')">Lucky Draw Fraud</span>
+  </div>
+  <div class="samples-title" style="margin-top:0.85rem;">✅ LEGIT EXAMPLES — click to auto-fill</div>
+  <div class="pills">
+    <span class="pill legit" onclick="fillSample('legit1')">SIP Mutual Fund</span>
+    <span class="pill legit" onclick="fillSample('legit2')">Bank Fixed Deposit</span>
+    <span class="pill legit" onclick="fillSample('legit3')">SEBI Registered Advisor</span>
+  </div>
+</div>
+
+<div class="analyze-grid">
+  <!-- INPUT -->
+  <div>
+    <div class="section-card">
+      <h3><span class="dot"></span> Pitch Text</h3>
+      <textarea id="pitchText" placeholder="Paste the investment pitch, WhatsApp message, email, or advertisement here... or click a sample above"></textarea>
+    </div>
+
+    <div class="section-card">
+      <h3><span class="dot"></span> Pitch Image <span style="color:var(--text-dim);font-weight:400;font-size:0.8rem;">(optional)</span></h3>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="imageInput" accept="image/*">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">📎</div>
+        <div class="upload-text">
+          <strong>Click or drag image here</strong>
+          Screenshot, flyer, poster · JPG/PNG · Max 5MB
+        </div>
+      </div>
+      <div class="image-preview" id="imagePreview">
+        <img id="previewImg" src="" alt="">
+        <button class="remove-img" onclick="removeImage()">✕</button>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+      🔍 Analyze for Scam
+    </button>
+    <p style="text-align:center;font-size:0.75rem;color:var(--text-dim);margin-top:8px;">Ctrl+Enter to analyze</p>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-panel">
+    <div class="empty-state" id="emptyState">
+      <div class="shield">🛡️</div>
+      <p>Click a sample or paste your own pitch and hit Analyze</p>
+    </div>
+
+    <div class="score-card" id="scoreCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;">Risk Analysis</span>
+        <span class="badge" id="riskBadge">—</span>
+      </div>
+
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 160 90">
+          <path d="M 10 80 A 70 70 0 0 1 150 80" fill="none" stroke="#1e2e22" stroke-width="14" stroke-linecap="round"/>
+          <path id="gaugeFill" d="M 10 80 A 70 70 0 0 1 150 80" fill="none" stroke="#00e87a" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="220" stroke-dashoffset="220" style="transition:stroke-dashoffset 1s ease,stroke 0.5s ease;"/>
+        </svg>
+        <div class="gauge-score" id="gaugeScore">—</div>
+        <div class="gauge-sub">SCAM RISK SCORE / 100</div>
+      </div>
+
+      <div class="summary-box" id="summaryBox"></div>
+
+      <div class="flags-title">⚠️ Red Flags Detected</div>
+      <div id="flagsList"></div>
+
+      <div class="verdict-bar" id="verdictBar">
+        <span style="font-size:1.4rem;" id="verdictIcon">—</span>
+        <div class="verdict-text">
+          <strong id="verdictTitle">—</strong>
+          <span id="verdictDesc">—</span>
+        </div>
+      </div>
+
+      <a id="detailLink" href="#" class="btn btn-outline" style="width:100%;justify-content:center;margin-top:1rem;display:none;">
+        View Full Report →
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAMPLES = {
+  scam1: `🚨 EXCLUSIVE OFFER! Join our Guaranteed Chit Fund Scheme today!
+✅ 40% returns in just 3 months — GUARANTEED!
+✅ No risk at all. Your money is 100% safe.
+✅ Limited slots available — only 50 spots left!
+✅ Register now and get ₹5000 BONUS instantly!
+✅ Trusted by 10,000+ investors across India.
+WhatsApp us NOW: +91 98765 43210. Don't miss this once-in-a-lifetime opportunity!`,
+
+  scam2: `💰 JOIN THE FASTEST GROWING NETWORK MARKETING COMPANY IN INDIA!
+Invest just ₹10,000 and earn ₹1,00,000 per month GUARANTEED!
+Refer 5 friends → earn ₹500 per referral DAILY!
+Our top earners make ₹5 LAKH every month working from home.
+No experience needed. Training provided FREE.
+This is NOT an MLM — it's a revolutionary business model!
+Limited registration open this week only. Act NOW before slots close!`,
+
+  scam3: `🔥 BITCOIN DOUBLING PROGRAM — 100% GUARANTEED RETURNS!
+Send ₹5,000 → Receive ₹10,000 in 24 hours!
+Send ₹50,000 → Receive ₹1,00,000 in 48 hours!
+Our AI trading bot has NEVER failed in 3 years.
+Over 50,000 happy investors across 20 countries.
+Special Diwali offer: Double bonus this week only!
+Minimum investment ₹2,000. No maximum limit.
+Telegram: @CryptoProfitIndia`,
+
+  scam4: `🎉 CONGRATULATIONS! You have been SELECTED!
+Your mobile number has WON ₹25,00,000 in our KBC Lucky Draw!
+To claim your prize, pay a processing fee of ₹2,500 only.
+This offer is valid for 24 hours only — ACT FAST!
+Call our claim officer immediately: +91 70000 12345
+Do NOT share this message — your prize may be cancelled!
+Authorized by Government of India Lottery Department.`,
+
+  legit1: `Start your SIP with HDFC Mutual Fund today.
+Invest as low as ₹500/month in our Equity Growth Fund.
+Historical returns: 12-15% CAGR over 10 years (past performance not guaranteed).
+SEBI Registered: ARN-12345 | AMFI Certified Distributor.
+Risk factor: Moderate to High — suitable for long-term investors (5+ years).
+No lock-in period. Withdraw anytime. Fund managed by experienced professionals.
+Visit hdfc.com or contact your nearest HDFC Bank branch.`,
+
+  legit2: `State Bank of India — Fixed Deposit Scheme
+Interest Rate: 7.1% per annum for 2-year FD (Senior Citizens: 7.6%)
+Minimum Deposit: ₹1,000 | Maximum: No limit
+DICGC Insured up to ₹5,00,000 per depositor.
+Premature withdrawal allowed with 0.5% penalty.
+TDS applicable as per Income Tax rules.
+Open online via SBI YONO app or visit any SBI branch.
+RBI regulated. Completely safe for risk-averse investors.`,
+
+  legit3: `ICICI Securities — SEBI Registered Investment Advisor
+Registration No: INA000004094
+We offer personalized financial planning for:
+- Equity & Mutual Fund investments
+- Retirement planning
+- Tax-saving instruments (ELSS, PPF, NPS)
+Fees: ₹2,000/year for advisory services (no commission basis)
+Risk disclosure provided as per SEBI guidelines.
+All investments subject to market risks. Please read offer documents carefully.
+Contact: 1800-1234-5678 | icicisecurities.com`
+};
+
+function fillSample(key) {
+  document.getElementById('pitchText').value = SAMPLES[key];
+  document.getElementById('pitchText').focus();
+  // Scroll to textarea
+  document.getElementById('pitchText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+let uploadedFile = null;
+
+document.getElementById('imageInput').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) handleFile(f);
+});
+
+document.getElementById('uploadZone').addEventListener('dragover', e => { e.preventDefault(); });
+document.getElementById('uploadZone').addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) handleFile(f);
+});
+
+function handleFile(file) {
+  if (file.size > 5 * 1024 * 1024) { alert('Max 5MB'); return; }
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('imagePreview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  uploadedFile = null;
+  document.getElementById('imagePreview').style.display = 'none';
+  document.getElementById('imageInput').value = '';
+}
+
+async function analyze() {
+  const text = document.getElementById('pitchText').value.trim();
+  if (!text && !uploadedFile) { alert('Enter pitch text or upload an image.'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> <span class="loading-dots">Analyzing</span>';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('scoreCard').classList.remove('visible');
+
+  try {
+    const fd = new FormData();
+    fd.append('pitch_text', text);
+    if (uploadedFile) fd.append('image', uploadedFile);
+
+    const res = await fetch('/analyze', { method: 'POST', body: fd });
+    const result = await res.json();
+
+    if (result.error) { alert(result.error); return; }
+    renderResult(result);
+
+    if (result.id) {
+      const link = document.getElementById('detailLink');
+      link.href = `/analysis/${result.id}`;
+      link.style.display = 'flex';
+    }
+  } catch(e) {
+    alert('Analysis failed. Check your connection.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '🔍 Analyze for Scam';
+}
+
+function renderResult(r) {
+  const score = r.score;
+  const color = score >= 75 ? '#ef4444' : score >= 50 ? '#f59e0b' : score >= 25 ? '#fbbf24' : '#00e87a';
+  const offset = 220 - (score / 100) * 220;
+  setTimeout(() => {
+    document.getElementById('gaugeFill').style.strokeDashoffset = offset;
+    document.getElementById('gaugeFill').style.stroke = color;
+  }, 100);
+  document.getElementById('gaugeScore').textContent = score;
+  document.getElementById('gaugeScore').style.color = color;
+
+  const badge = document.getElementById('riskBadge');
+  badge.textContent = r.level + ' RISK';
+  badge.className = `badge badge-${r.level}`;
+
+  document.getElementById('summaryBox').textContent = r.summary;
+
+  const flagsList = document.getElementById('flagsList');
+  flagsList.innerHTML = '';
+  (r.flags || []).forEach(f => {
+    const d = document.createElement('div');
+    d.className = `flag-item ${f.severity === 'warn' ? 'warn' : f.severity === 'safe' ? 'safe' : ''}`;
+    d.innerHTML = `<div class="flag-phrase">${f.phrase}</div><div class="flag-reason">${f.reason}</div>`;
+    flagsList.appendChild(d);
+  });
+
+  const icons = { LOW:'✅', MEDIUM:'⚠️', HIGH:'🚨', CRITICAL:'🚫' };
+  const titles = { LOW:'Likely Legitimate', MEDIUM:'Proceed with Caution', HIGH:'High Scam Risk', CRITICAL:'Do NOT Invest' };
+  document.getElementById('verdictIcon').textContent = icons[r.level] || '🔍';
+  document.getElementById('verdictTitle').textContent = titles[r.level] || 'Review Required';
+  document.getElementById('verdictDesc').textContent = r.verdict;
+
+  document.getElementById('scoreCard').classList.add('visible');
+}
+
+document.getElementById('pitchText').addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') analyze();
+});
+</script>
+{% endblock %}

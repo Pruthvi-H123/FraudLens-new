@@ -1,0 +1,150 @@
+
+{% extends 'base.html' %}
+{% block title %}Dashboard — FraudLens{% endblock %}
+{% block content %}
+<style>
+.dash-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; }
+.stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:2rem; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.25rem; }
+.stat-val { font-family:var(--mono); font-size:2rem; font-weight:600; color:var(--accent); }
+.stat-label { font-size:0.78rem; color:var(--text-muted); margin-top:4px; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:2rem; }
+.section-title { font-size:0.8rem; font-weight:600; color:var(--text-muted); margin-bottom:1rem; display:flex; align-items:center; gap:6px; }
+.analyses-table { width:100%; border-collapse:collapse; }
+.analyses-table th { font-size:0.7rem; color:var(--text-dim); font-family:var(--mono); text-transform:uppercase; letter-spacing:0.08em; padding:0.5rem 0.75rem; text-align:left; border-bottom:1px solid var(--border); }
+.analyses-table td { padding:0.75rem; border-bottom:1px solid var(--border); font-size:0.82rem; }
+.analyses-table tr:hover td { background:var(--surface2); }
+.pitch-preview { max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted); }
+.empty-dash { text-align:center; padding:2rem; color:var(--text-dim); font-size:0.85rem; }
+
+/* Sample cards */
+.sample-card {
+  border:1px solid var(--border); border-radius:10px; padding:0.9rem 1rem;
+  margin-bottom:0.6rem; cursor:pointer; transition:all 0.15s;
+  background:var(--surface2); display:flex; align-items:flex-start; gap:10px;
+}
+.sample-card:hover { border-color:var(--accent); background:var(--surface); }
+.sample-card.scam { border-left:3px solid #ef4444; }
+.sample-card.legit { border-left:3px solid #00e87a; }
+.sample-icon { font-size:1.1rem; flex-shrink:0; margin-top:1px; }
+.sample-title { font-size:0.82rem; font-weight:600; color:var(--text); margin-bottom:3px; }
+.sample-preview { font-size:0.75rem; color:var(--text-muted); line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
+.try-btn { font-size:0.7rem; color:var(--accent); font-family:var(--mono); margin-top:4px; }
+</style>
+
+<div class="dash-header">
+  <div>
+    <h1 style="font-size:1.3rem;font-weight:700;">Welcome back, {{ session.user_name.split()[0] }} 👋</h1>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:4px;">Your scam detection overview</p>
+  </div>
+  <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">+ New Analysis</a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-val">{{ total }}</div>
+    <div class="stat-label">Total Analyses</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:#ef4444;">{{ high_risk }}</div>
+    <div class="stat-label">High / Critical Risk</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{{ avg_score }}</div>
+    <div class="stat-label">Avg Risk Score</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <!-- Recent Analyses -->
+  <div class="card" style="padding:1.25rem;">
+    <div class="section-title">🕒 Recent Analyses</div>
+    {% if analyses %}
+    <table class="analyses-table">
+      <thead>
+        <tr>
+          <th>Pitch</th>
+          <th>Score</th>
+          <th>Risk</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in analyses %}
+        <tr>
+          <td class="pitch-preview">{{ a.pitch_text }}</td>
+          <td><span style="font-family:var(--mono);font-weight:600;" class="risk-{{ a.risk_level }}">{{ a.score }}</span></td>
+          <td><span class="badge badge-{{ a.risk_level }}">{{ a.risk_level }}</span></td>
+          <td><a href="{{ url_for('analysis_detail', aid=a.id) }}" class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.72rem;">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-dash">No analyses yet. Try a sample →</div>
+    {% endif %}
+  </div>
+
+  <!-- Sample Pitches -->
+  <div class="card" style="padding:1.25rem;">
+    <div class="section-title">🧪 Sample Pitches — click to test</div>
+
+    <div style="font-size:0.7rem;color:var(--text-dim);margin-bottom:0.6rem;font-family:var(--mono);letter-spacing:0.05em;">🚨 SCAM EXAMPLES</div>
+
+    <div class="sample-card scam" onclick="goAnalyze('scam1')">
+      <span class="sample-icon">🚨</span>
+      <div>
+        <div class="sample-title">Chit Fund — 40% Guaranteed Returns</div>
+        <div class="sample-preview">Join our exclusive chit fund scheme. Guaranteed 40% returns in 3 months...</div>
+        <div class="try-btn">Click to analyze →</div>
+      </div>
+    </div>
+
+    <div class="sample-card scam" onclick="goAnalyze('scam2')">
+      <span class="sample-icon">🚨</span>
+      <div>
+        <div class="sample-title">MLM Pyramid — ₹10K becomes ₹1 Lakh</div>
+        <div class="sample-preview">Invest ₹10,000 and earn ₹1,00,000 per month GUARANTEED! Refer 5 friends...</div>
+        <div class="try-btn">Click to analyze →</div>
+      </div>
+    </div>
+
+    <div class="sample-card scam" onclick="goAnalyze('scam3')">
+      <span class="sample-icon">🚨</span>
+      <div>
+        <div class="sample-title">Crypto Doubling — Bitcoin Scam</div>
+        <div class="sample-preview">Send ₹5,000 → Receive ₹10,000 in 24 hours! Our AI bot never fails...</div>
+        <div class="try-btn">Click to analyze →</div>
+      </div>
+    </div>
+
+    <div style="font-size:0.7rem;color:var(--text-dim);margin:0.85rem 0 0.6rem;font-family:var(--mono);letter-spacing:0.05em;">✅ LEGIT EXAMPLES</div>
+
+    <div class="sample-card legit" onclick="goAnalyze('legit1')">
+      <span class="sample-icon">✅</span>
+      <div>
+        <div class="sample-title">HDFC SIP Mutual Fund</div>
+        <div class="sample-preview">Invest ₹500/month. SEBI registered. 12-15% CAGR historical returns...</div>
+        <div class="try-btn">Click to analyze →</div>
+      </div>
+    </div>
+
+    <div class="sample-card legit" onclick="goAnalyze('legit2')">
+      <span class="sample-icon">✅</span>
+      <div>
+        <div class="sample-title">SBI Fixed Deposit — 7.1% p.a.</div>
+        <div class="sample-preview">DICGC insured up to ₹5 lakh. RBI regulated. Safe for conservative investors...</div>
+        <div class="try-btn">Click to analyze →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function goAnalyze(sample) {
+  localStorage.setItem('sg_sample', sample);
+  window.location.href = "{{ url_for('analyze_page') }}";
+}
+</script>
+{% endblock %}

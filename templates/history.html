@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}History — FraudLens{% endblock %}
+{% block content %}
+<style>
+.history-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+.analyses-table { width:100%; border-collapse:collapse; }
+.analyses-table th { font-size:0.72rem; color:var(--text-dim); font-family:var(--mono); text-transform:uppercase; letter-spacing:0.08em; padding:0.6rem 1rem; text-align:left; border-bottom:1px solid var(--border); }
+.analyses-table td { padding:0.9rem 1rem; border-bottom:1px solid var(--border); font-size:0.85rem; }
+.analyses-table tr:hover td { background:var(--surface2); }
+.pitch-preview { max-width:320px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted); }
+.empty { text-align:center; padding:4rem; color:var(--text-dim); }
+</style>
+
+<div class="history-header">
+  <div>
+    <h1 style="font-size:1.3rem;font-weight:700;">Analysis History</h1>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:4px;">All your past analyses — {{ analyses|length }} total</p>
+  </div>
+  <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">+ New Analysis</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if analyses %}
+  <table class="analyses-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Pitch</th>
+        <th>Score</th>
+        <th>Risk</th>
+        <th>Date</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in analyses %}
+      <tr>
+        <td style="font-family:var(--mono);color:var(--text-dim);font-size:0.78rem;">{{ loop.index }}</td>
+        <td class="pitch-preview">{{ a.pitch_text }}</td>
+        <td><span style="font-family:var(--mono);font-weight:600;" class="risk-{{ a.risk_level }}">{{ a.score }}/100</span></td>
+        <td><span class="badge badge-{{ a.risk_level }}">{{ a.risk_level }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.78rem;font-family:var(--mono);">{{ a.created_at.strftime('%d %b %Y') }}</td>
+        <td><a href="{{ url_for('analysis_detail', aid=a.id) }}" class="btn btn-outline" style="padding:0.3rem 0.8rem;font-size:0.78rem;">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <p>No analyses yet.</p>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary" style="margin-top:1rem;">Analyze Now</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

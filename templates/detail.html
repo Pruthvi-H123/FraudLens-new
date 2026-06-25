@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Analysis #{{ analysis.id }} — FraudLens{% endblock %}
+{% block content %}
+<style>
+.detail-grid { display:grid; grid-template-columns:1fr 380px; gap:2rem; }
+.score-big { font-family:var(--mono); font-size:4rem; font-weight:700; line-height:1; }
+.meta { font-size:0.78rem; color:var(--text-muted); font-family:var(--mono); margin-top:6px; }
+.summary-box { background:#00e87a0a; border:1px solid #00e87a22; border-radius:8px; padding:1rem; font-size:0.88rem; line-height:1.7; margin:1.25rem 0; }
+.flag-item { background:var(--surface2); border:1px solid var(--border); border-left:3px solid var(--danger); border-radius:6px; padding:0.85rem; margin-bottom:0.6rem; }
+.flag-item.warn { border-left-color:var(--warn); }
+.flag-item.safe { border-left-color:#00e87a; }
+.flag-phrase { font-family:var(--mono); font-size:0.72rem; color:var(--danger); margin-bottom:5px; font-weight:600; }
+.flag-item.warn .flag-phrase { color:var(--warn); }
+.flag-item.safe .flag-phrase { color:#00e87a; }
+.flag-reason { color:var(--text-muted); font-size:0.82rem; line-height:1.5; }
+.verdict-bar { display:flex; align-items:center; gap:12px; padding:1rem; background:var(--surface2); border-radius:8px; border:1px solid var(--border); }
+.verdict-text strong { display:block; color:var(--text); margin-bottom:4px; }
+.verdict-text span { font-size:0.82rem; color:var(--text-muted); }
+</style>
+
+<div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+  <a href="{{ url_for('history') }}" class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.8rem;">← Back</a>
+  <h1 style="font-size:1.2rem;font-weight:700;">Analysis Report</h1>
+</div>
+
+<div class="detail-grid">
+  <!-- Left -->
+  <div>
+    <div class="card" style="margin-bottom:1.25rem;">
+      <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.75rem;font-weight:600;">ORIGINAL PITCH</p>
+      <p style="font-size:0.9rem;line-height:1.7;color:var(--text);">{{ analysis.pitch_text }}</p>
+    </div>
+
+    <div class="card">
+      <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:1rem;font-weight:600;">⚠️ RED FLAGS DETECTED</p>
+      {% for f in analysis.flags %}
+      <div class="flag-item {{ 'warn' if f.severity == 'warn' else 'safe' if f.severity == 'safe' else '' }}">
+        <div class="flag-phrase">{{ f.phrase }}</div>
+        <div class="flag-reason">{{ f.reason }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Right -->
+  <div>
+    <div class="card" style="margin-bottom:1.25rem;text-align:center;">
+      <p style="font-size:0.72rem;color:var(--text-muted);font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;">SCAM RISK SCORE</p>
+      <div class="score-big risk-{{ analysis.risk_level }}">{{ analysis.score }}<span style="font-size:2rem;color:var(--text-dim);">/100</span></div>
+      <div style="margin-top:1rem;">
+        <span class="badge badge-{{ analysis.risk_level }}" style="font-size:0.8rem;padding:6px 16px;">{{ analysis.risk_level }} RISK</span>
+      </div>
+      <div class="meta">Analyzed {{ analysis.created_at.strftime('%d %B %Y at %I:%M %p') }}</div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.25rem;">
+      <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.75rem;font-weight:600;">AI SUMMARY</p>
+      <div class="summary-box">{{ analysis.summary }}</div>
+    </div>
+
+    <div class="verdict-bar">
+      <span style="font-size:1.8rem;">
+        {% if analysis.risk_level == 'LOW' %}✅
+        {% elif analysis.risk_level == 'MEDIUM' %}⚠️
+        {% elif analysis.risk_level == 'HIGH' %}🚨
+        {% else %}🚫{% endif %}
+      </span>
+      <div class="verdict-text">
+        <strong>
+          {% if analysis.risk_level == 'LOW' %}Likely Legitimate
+          {% elif analysis.risk_level == 'MEDIUM' %}Proceed with Caution
+          {% elif analysis.risk_level == 'HIGH' %}High Scam Risk
+          {% else %}Do NOT Invest{% endif %}
+        </strong>
+        <span>{{ analysis.verdict }}</span>
+      </div>
+    </div>
+
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:1rem;">
+      + Analyze Another Pitch
+    </a>
+  </div>
+</div>
+{% endblock %}
